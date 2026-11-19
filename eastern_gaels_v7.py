@@ -1224,7 +1224,7 @@ class H(BaseHTTPRequestHandler):
     for typ in ('garda','safeguarding'):
      record=records.get(coach_key,{}).get(typ,{})
      expiry=record.get('expiry','')
-     if not expiry and typ=='garda':
+     if 'expiry' not in item and typ=='garda':
       expiry=coach.get('garda_expiry','') or ''
       if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(expiry)):expiry=''
      state,_=compliance_state(expiry)
@@ -1330,7 +1330,7 @@ class H(BaseHTTPRequestHandler):
     for typ in ('garda','safeguarding'):
      item=record.get(typ,{})
      if not isinstance(item,dict):item={}
-     expiry=item.get('expiry') or (coach.get('garda_expiry') if typ=='garda' else '')
+     expiry=item['expiry'] if 'expiry' in item else (coach.get('garda_expiry') if typ=='garda' else '')
      state,_=compliance_state(expiry)
      states.append(state)
     # Fully current first; then partial/expired; finally coaches with missing dates.
@@ -1620,7 +1620,7 @@ class H(BaseHTTPRequestHandler):
     record['drive_file_id']=drive_id
     record['extension']=ext
     record.pop('file',None)
-   if expiry:record['expiry']=expiry
+   record['expiry']=expiry
    compliance_save(records)
    return self.red('/compliance')
   if p=='/admin/coaching-team/upload':
