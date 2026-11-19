@@ -1224,7 +1224,7 @@ class H(BaseHTTPRequestHandler):
     for typ in ('garda','safeguarding'):
      record=records.get(coach_key,{}).get(typ,{})
      expiry=record.get('expiry','')
-     if 'expiry' not in item and typ=='garda':
+     if 'expiry' not in record and typ=='garda':
       expiry=coach.get('garda_expiry','') or ''
       if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(expiry)):expiry=''
      state,_=compliance_state(expiry)
