@@ -1343,6 +1343,7 @@ class H(BaseHTTPRequestHandler):
    rows=''
    def status_cell(key,typ,x):
     item=records.get(key,{}).get(typ,{})
+    if not isinstance(item,dict):item={}
     expiry=item.get('expiry','')
     if not expiry and typ=='garda':
      expiry=x.get('garda_expiry','') or ''
