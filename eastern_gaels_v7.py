@@ -1492,7 +1492,11 @@ class H(BaseHTTPRequestHandler):
   if path=='/fundraising':
    from pitch_perfect import render as fundraising_render
    c.close()
-   return self.out(page('Fundraising',fundraising_render(),u))
+   return self.out(page('Fundraising','<div class="actions"><a class="btn" href="/reports/pitch-perfect.pdf">Download PDF report</a></div>'+fundraising_render(),u))
+  if path=='/reports/pitch-perfect':
+   from pitch_perfect import render as fundraising_render
+   c.close()
+   return self.out(page('Pitch Perfect Report','<div class="actions"><a class="btn" href="/reports/pitch-perfect.pdf">Download PDF report</a></div>'+fundraising_render(),u))
   if path=='/club-sponsorship':
    from club_sponsorship import render as sponsorship_render
    b=sponsorship_render(c,u['role']=='admin')
@@ -1500,7 +1504,7 @@ class H(BaseHTTPRequestHandler):
    return self.out(page('Club Sponsorship',b,u))
   if path=='/reports':
    c.close()
-   b='''<div class="hero"><div><div class="eyebrow">Club governance</div><h2>Reports Centre</h2><p>Ready-to-use reports for committee review and club records.</p></div></div><div class="grid"><div class="card"><h3>Insurance, Injury Claims &amp; Financial Exposure</h3><p>Senior ladies and men: private medical insurance coverage, potential exposure, recorded injuries, claim amounts and shortfalls. The report updates when demographics are synchronised.</p><div class="actions"><a class="btn" href="/reports/insurance-injuries">Open report</a></div></div><div class="card"><h3>Schools Coaching Report</h3><p>Coaching sessions, completion, attendance and school progress.</p><div class="actions"><a class="btn secondary" href="/schools-coaching">Open coaching report</a></div></div></div>'''
+   b='''<div class="hero"><div><div class="eyebrow">Club governance</div><h2>Reports Centre</h2><p>Ready-to-use reports for committee review and club records.</p></div></div><div class="grid"><div class="card"><h3>Insurance, Injury Claims &amp; Financial Exposure</h3><p>Senior ladies and men: private medical insurance coverage, potential exposure, recorded injuries, claim amounts and shortfalls. The report updates when demographics are synchronised.</p><div class="actions"><a class="btn" href="/reports/insurance-injuries">Open report</a></div></div><div class="card"><h3>Pitch Perfect Fundraising Report</h3><p>Club 100 Draw participation, weekly progress and fundraising income.</p><div class="actions"><a class="btn" href="/reports/pitch-perfect">Open report</a> <a class="btn secondary" href="/reports/pitch-perfect.pdf">Download PDF</a></div></div><div class="card"><h3>Schools Coaching Report</h3><p>Coaching sessions, completion, attendance and school progress.</p><div class="actions"><a class="btn secondary" href="/schools-coaching">Open coaching report</a></div></div></div>'''
    return self.out(page('Reports Centre',b,u))
   if path=='/reports/insurance-injuries':
    c.close()
