@@ -107,6 +107,23 @@ class ReportHandler(app.H):
             self.end_headers()
             self.wfile.write(content)
             return
+        if path == '/reports/pitch-perfect.pdf':
+            user = self.need()
+            if not user:
+                return
+            try:
+                from pitch_perfect_pdf import build_pdf
+                content = build_pdf()
+            except Exception as exc:
+                return self.send_error(503, 'Fundraising PDF unavailable: ' + str(exc)[:140])
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/pdf')
+            self.send_header('Content-Disposition', 'attachment; filename="Eastern-Gaels-Pitch-Perfect.pdf"')
+            self.send_header('Content-Length', str(len(content)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(content)
+            return
         if path == '/reports/insurance-injuries.pdf':
             user = self.need()
             if not user:
