@@ -1492,7 +1492,8 @@ class H(BaseHTTPRequestHandler):
   if path=='/fundraising':
    from pitch_perfect import render as fundraising_render
    c.close()
-   return self.out(page('Fundraising','<div class="actions"><a class="btn" href="/reports/pitch-perfect.pdf">Download PDF report</a></div>'+fundraising_render(),u))
+   upload='<div class="card"><h3>Refresh Pitch Perfect data</h3><p>Upload the latest full purchase CSV export. This replaces the previous snapshot, not adds to it.</p><form method="post" action="/fundraising/upload" enctype="multipart/form-data"><input type="file" name="csv" accept=".csv,text/csv" required><button type="submit" onclick="return confirm(\'Replace the current fundraising snapshot?\')">Upload and refresh</button></form></div>' if u['role']=='admin' else ''
+   return self.out(page('Fundraising','<div class="actions"><a class="btn" href="/reports/pitch-perfect.pdf">Download PDF report</a></div>'+upload+fundraising_render(),u))
   if path=='/reports/pitch-perfect':
    from pitch_perfect import render as fundraising_render
    c.close()
@@ -1575,6 +1576,24 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global DEMO,COACHING
   p=urlparse(self.path).path
+  if p=='/fundraising/upload':
+   u=self.need()
+   if not u:return
+   if u['role']!='admin':return self.send_error(403)
+   try:n=int(self.headers.get('Content-Length','0'))
+   except ValueError:return self.send_error(400)
+   if n<=0 or n>5*1024*1024:return self.send_error(413)
+   from email.parser import BytesParser
+   from pitch_perfect_data import save
+   try:
+    raw=self.rfile.read(n);ct=self.headers.get('Content-Type','')
+    msg=BytesParser().parsebytes(b'Content-Type: '+ct.encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+raw)
+    part=next((x for x in msg.walk() if x.get_content_disposition()=='form-data' and x.get_param('name',header='content-disposition')=='csv'),None)
+    if part is None:raise ValueError('Please choose a CSV file.')
+    save(part.get_payload(decode=True) or b'')
+   except (ValueError,UnicodeError) as ex:
+    return self.out(page('Fundraising upload','<div class="card"><h3>Upload not accepted</h3><p>'+e(ex)+'</p><a class="btn" href="/fundraising">Return to Fundraising</a></div>',u),400)
+   return self.red('/fundraising')
   if p in ('/club-sponsorship/save','/club-sponsorship/payment','/club-sponsorship/update'):
    u=self.need()
    if not u:return
