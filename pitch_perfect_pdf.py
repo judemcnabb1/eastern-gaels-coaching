@@ -4,9 +4,13 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 from reportlab.graphics.shapes import Drawing, Rect, String, Line, Circle, Polygon
-from pitch_perfect import WEEKS, TARGET, AS_OF
+from pitch_perfect import TARGET
+from pitch_perfect_data import load
 
 def build_pdf():
+    data=load()
+    WEEKS=data['weeks']
+    AS_OF=data['as_of']
     out=BytesIO()
     green=colors.HexColor('#123B2B')
     pale=colors.HexColor('#E8F2EB')
@@ -45,13 +49,13 @@ def build_pdf():
     d.add(String(190,95,money(total*25000)+' nominal value secured',fontSize=12))
     d.add(String(190,74,money(TARGET*25000)+' overall target',fontSize=12))
     story.append(d)
-    table([['Financial measure','Value'],['Recorded payments',money(monthly*2084+upfront*25000)],['Potential monthly income',money(monthly*2084)],['Projected 12-month gross value',money(monthly*2084*12+upfront*25000)],['Nominal value secured',money(total*25000)],['Nominal target',money(TARGET*25000)]],[310,170])
+    table([['Financial measure','Value'],['Recorded payments',money(sum(w[4] for w in WEEKS))],['Potential monthly income',money(monthly*2084)],['Projected 12-month gross value',money(monthly*2084*12+upfront*25000)],['Nominal value secured',money(total*25000)],['Nominal target',money(TARGET*25000)]],[310,170])
     story.append(PageBreak())
     p('Weekly recruitment','Heading2')
     d=Drawing(480,125)
     peak=max(1,max(w[1] for w in WEEKS))
-    for i,(week,n,m,u) in enumerate(WEEKS):
-        x=30+i*90; h=n/peak*80
+    for i,(week,n,m,u,paid) in enumerate(WEEKS):
+        x=20+i*440/max(1,len(WEEKS)); h=n/peak*80
         d.add(Polygon([x+44,20,x+52,26,x+52,26+h,x+44,20+h],fillColor=colors.HexColor('#0B5032'),strokeColor=None))
         d.add(Rect(x,20,44,h,fillColor=colors.HexColor('#23834e'),strokeColor=None))
         d.add(Polygon([x,20+h,x+8,26+h,x+52,26+h,x+44,20+h],fillColor=colors.HexColor('#D4A72C'),strokeColor=None))
@@ -64,9 +68,9 @@ def build_pdf():
     d.add(String(460,114,'100 target',fontSize=9,textAnchor='end'))
     running=0
     previous=None
-    for i,(week,n,m,u) in enumerate(WEEKS):
+    for i,(week,n,m,u,paid) in enumerate(WEEKS):
         running+=n
-        x=52+i*90; y=20+90*running/TARGET
+        x=42+i*440/max(1,len(WEEKS)); y=20+90*running/TARGET
         if previous:
             d.add(Line(previous[0],previous[1]-3,x,y-3,strokeColor=colors.HexColor('#B8D4C2'),strokeWidth=4))
             d.add(Line(previous[0],previous[1],x,y,strokeColor=green,strokeWidth=2))
@@ -77,9 +81,9 @@ def build_pdf():
     story.append(d)
     rows=[['Week commencing','New entries','Cumulative','Recorded payments']]
     running=0
-    for i,(week,n,m,u) in enumerate(WEEKS):
+    for i,(week,n,m,u,paid) in enumerate(WEEKS):
         running+=n
-        rows.append([week+(' (partial)' if i==len(WEEKS)-1 else ''),str(n),str(running),money(m*2084+u*25000)])
+        rows.append([week+(' (latest)' if i==len(WEEKS)-1 else ''),str(n),str(running),money(paid)])
     table(rows,[135,90,100,155])
     story.append(Spacer(1,10))
     story.append(PageBreak())
@@ -98,9 +102,9 @@ def build_pdf():
     story.append(d)
     p('Green shows secured entries; pale green shows remaining entries to each milestone. Euro values are nominal gross fundraising targets.')
     p('Committee insights','Heading2')
-    p(f'{monthly} monthly subscriptions ({monthly/total:.1%}) and {upfront} upfront payments. Next milestone: 50 entries, requiring {max(0,50-total)} more. At 10 new entries per week, approximately {(max(0,TARGET-total)+9)//10} weeks remain.')
+    p(f'{monthly} monthly subscriptions ({monthly/total:.1%}) and {upfront} upfront payments. Next milestone: {next((n for n in (25,50,75,100) if n>total),100)} entries, requiring {max(0,next((n for n in (25,50,75,100) if n>total),100)-total)} more. At 10 new entries per week, approximately {(max(0,TARGET-total)+9)//10} weeks remain.')
     p('Data notes','Heading2')
-    p('Purchase entries are not verified unique individuals. Payments are grouped by entry cohort, not a complete recurring transaction ledger. Projections assume all monthly payments continue for 12 months. The latest week is incomplete. Figures are a fixed export snapshot, not a live feed.')
+    p('Purchase entries are not verified unique individuals. Payments are grouped by entry cohort, not a complete recurring transaction ledger. Projections assume all monthly payments continue for 12 months. The latest recorded week may be incomplete. Figures are a fixed export snapshot, not a live feed.')
     def footer(c,doc):
         c.setFont('Helvetica',9);c.setFillColor(green);c.drawString(42,24,'Eastern Gaels GAC | Pitch Perfect');c.drawRightString(553,24,str(doc.page))
     SimpleDocTemplate(out,pagesize=A4,leftMargin=42,rightMargin=42,topMargin=35,bottomMargin=42,title='Pitch Perfect Fundraising Report').build(story,onFirstPage=footer,onLaterPages=footer)
