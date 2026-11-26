@@ -2,8 +2,8 @@ from io import BytesIO
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.graphics.shapes import Drawing, Rect, String, Line
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+from reportlab.graphics.shapes import Drawing, Rect, String, Line, Circle, Polygon
 from pitch_perfect import WEEKS, TARGET, AS_OF
 
 def build_pdf():
@@ -27,21 +27,53 @@ def build_pdf():
     p('Pitch Perfect | Club 100 Draw','Title')
     p('Fundraising progress report • '+AS_OF)
     p('Participation barometer','Heading2')
-    d=Drawing(480,55)
-    d.add(Rect(0,18,480,20,fillColor=pale,strokeColor=None))
-    d.add(Rect(0,18,480*min(1,total/TARGET),20,fillColor=green,strokeColor=None))
-    d.add(String(0,43,f'{total} / {TARGET} entries secured ({total/TARGET:.0%})',fontSize=13,fillColor=green))
-    d.add(String(0,4,f'{max(0,TARGET-total)} places remaining',fontSize=10))
+    d=Drawing(480,250)
+    fraction=max(0,min(1,total/TARGET))
+    d.add(Rect(58,36,40,200,rx=20,ry=20,fillColor=pale,strokeColor=green,strokeWidth=2))
+    d.add(Rect(64,40,28,192*fraction,fillColor=colors.HexColor('#23834e'),strokeColor=None))
+    d.add(Circle(78,30,25,fillColor=green,strokeColor=None))
+    d.add(String(78,24,str(total),fontSize=17,fontName='Helvetica-Bold',fillColor=colors.white,textAnchor='middle'))
+    for n in range(0,101,10):
+        y=40+192*n/100
+        d.add(Line(103,y,113,y,strokeColor=green))
+        d.add(String(118,y-4,str(n),fontSize=10,fillColor=green))
+    y=40+192*fraction
+    d.add(Line(48,y,103,y,strokeColor=colors.HexColor('#D4A72C'),strokeWidth=2))
+    d.add(String(190,176,f'{total/TARGET:.0%}',fontSize=42,fontName='Helvetica-Bold',fillColor=green))
+    d.add(String(190,150,f'{total} of {TARGET} entries secured',fontSize=15,fillColor=green))
+    d.add(String(190,126,f'{max(0,TARGET-total)} places remaining',fontSize=13))
+    d.add(String(190,95,money(total*25000)+' nominal value secured',fontSize=12))
+    d.add(String(190,74,money(TARGET*25000)+' overall target',fontSize=12))
     story.append(d)
     table([['Financial measure','Value'],['Recorded payments',money(monthly*2084+upfront*25000)],['Potential monthly income',money(monthly*2084)],['Projected 12-month gross value',money(monthly*2084*12+upfront*25000)],['Nominal value secured',money(total*25000)],['Nominal target',money(TARGET*25000)]],[310,170])
+    story.append(PageBreak())
     p('Weekly recruitment','Heading2')
     d=Drawing(480,125)
     peak=max(1,max(w[1] for w in WEEKS))
     for i,(week,n,m,u) in enumerate(WEEKS):
         x=30+i*90; h=n/peak*80
-        d.add(Rect(x,20,44,h,fillColor=green,strokeColor=None))
-        d.add(String(x+22,25+h,str(n),textAnchor='middle',fontSize=10))
+        d.add(Polygon([x+44,20,x+52,26,x+52,26+h,x+44,20+h],fillColor=colors.HexColor('#0B5032'),strokeColor=None))
+        d.add(Rect(x,20,44,h,fillColor=colors.HexColor('#23834e'),strokeColor=None))
+        d.add(Polygon([x,20+h,x+8,26+h,x+52,26+h,x+44,20+h],fillColor=colors.HexColor('#D4A72C'),strokeColor=None))
+        d.add(String(x+22,33+h,str(n),textAnchor='middle',fontSize=10))
         d.add(String(x+22,5,week,textAnchor='middle',fontSize=9))
+    story.append(d)
+    p('Cumulative progress towards 100','Heading2')
+    d=Drawing(480,125)
+    d.add(Line(20,110,460,110,strokeColor=colors.HexColor('#D4A72C'),strokeDashArray=[4,3]))
+    d.add(String(460,114,'100 target',fontSize=9,textAnchor='end'))
+    running=0
+    previous=None
+    for i,(week,n,m,u) in enumerate(WEEKS):
+        running+=n
+        x=52+i*90; y=20+90*running/TARGET
+        if previous:
+            d.add(Line(previous[0],previous[1]-3,x,y-3,strokeColor=colors.HexColor('#B8D4C2'),strokeWidth=4))
+            d.add(Line(previous[0],previous[1],x,y,strokeColor=green,strokeWidth=2))
+        d.add(Circle(x,y,4,fillColor=green,strokeColor=None))
+        d.add(String(x,y+9,str(running),fontSize=10,textAnchor='middle'))
+        d.add(String(x,5,week,fontSize=9,textAnchor='middle'))
+        previous=(x,y)
     story.append(d)
     rows=[['Week commencing','New entries','Cumulative','Recorded payments']]
     running=0
