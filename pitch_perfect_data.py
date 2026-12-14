@@ -14,13 +14,14 @@ def parse(raw):
     reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
     required={'Unique Id','State','Product','Amount Paid','Quantity','Paid At'}
     if not required.issubset(reader.fieldnames or []):raise ValueError('Please select a full Pitch Perfect purchase export with the original CSV columns.')
-    weeks={}; days={}; seen=set(); cancellations=0
+    weeks={}; days={}; seen=set(); cancellations=0; payment_errors=0
     for row in reader:
         product=(row.get('Product') or '').strip()
         if product not in ('Pitch Perfect - Monthly','Pitch Perfect Fundraising - All together now'):continue
         state=(row.get('State') or '').strip().lower()
         cancelled=state=='subscription_cancelled' and product=='Pitch Perfect - Monthly'
-        if state not in ('paid','subscribed') and not cancelled:continue
+        errored=state=='subscription_errored' and product=='Pitch Perfect - Monthly'
+        if state not in ('paid','subscribed') and not cancelled and not errored:continue
         uid=(row.get('Unique Id') or '').strip()
         if not uid or uid in seen:raise ValueError('Missing or duplicate purchase ID.')
         seen.add(uid)
@@ -34,6 +35,7 @@ def parse(raw):
         monday=day-timedelta(days=day.weekday())
         w=weeks.setdefault(monday,[0,0,0,0]);w[0]+=1;w[3]+=int(amount*100)
         if cancelled:cancellations+=1
+        elif errored:payment_errors+=1
         else:w[1 if product=='Pitch Perfect - Monthly' else 2]+=1
         days[day]=days.get(day,0)+1
     if not seen:raise ValueError('No eligible Pitch Perfect purchases found. Existing figures have been retained.')
@@ -43,7 +45,7 @@ def parse(raw):
     while start<=end:
         result.append([start.strftime('%d %b %y').lstrip('0'),*weeks.get(start,[0,0,0,0])]);start+=timedelta(days=7)
     best=max(days,key=days.get)
-    return {'cancellations':cancellations,'weeks':result,'as_of':datetime.now(timezone.utc).strftime('%d %B %Y, %H:%M UTC'),'best_day':best.strftime('%d %B %Y'),'best_day_count':days[best]}
+    return {'cancellations':cancellations,'payment_errors':payment_errors,'weeks':result,'as_of':datetime.now(timezone.utc).strftime('%d %B %Y, %H:%M UTC'),'best_day':best.strftime('%d %B %Y'),'best_day_count':days[best]}
 def save(raw):
     data=parse(raw)
     os.makedirs(DATA_DIR,exist_ok=True)
