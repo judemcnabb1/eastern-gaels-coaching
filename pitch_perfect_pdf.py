@@ -49,7 +49,7 @@ def build_pdf():
     d.add(String(190,95,money(total*25000)+' nominal registration value',fontSize=12))
     d.add(String(190,74,money(TARGET*25000)+' overall target',fontSize=12))
     story.append(d)
-    table([['Financial measure','Value'],['Cancellations',str(data['cancellations']) if 'cancellations' in data else 'Re-upload CSV'],['Recorded payments',money(sum(w[4] for w in WEEKS))],['Potential monthly income',money(monthly*2084)],['Projected 12-month gross value',money(monthly*2084*12+upfront*25000)],['Nominal registration value',money(total*25000)],['Nominal target',money(TARGET*25000)]],[310,170])
+    table([['Financial measure','Value'],['Cancellations',str(data['cancellations']) if 'cancellations' in data else 'Re-upload CSV'],['Payment errors',str(data['payment_errors']) if 'payment_errors' in data else 'Re-upload CSV'],['Recorded payments',money(sum(w[4] for w in WEEKS))],['Potential monthly income',money(monthly*2084)],['Projected 12-month gross value',money(monthly*2084*12+upfront*25000)],['Nominal registration value',money(total*25000)],['Nominal target',money(TARGET*25000)]],[310,170])
     story.append(PageBreak())
     p('Weekly recruitment','Heading2')
     d=Drawing(480,125)
